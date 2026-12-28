@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PitchPulse AI — 2x8s Reels</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:16px; }
+    .wrap { max-width:720px; margin:0 auto; }
+    input, button { width:100%; box-sizing:border-box; padding:11px; margin:6px 0; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; }
+    button { background:#2563eb; border:none; font-weight:700; cursor:pointer; }
+    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:14px; margin-top:14px; }
+    .shot { background:#0f172a; border-radius:8px; padding:10px; margin-top:10px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; }
+    .row button { width:auto; flex:1; background:#334155; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>PitchPulse AI (Auto 8s + 8s)</h2>
+    <input id="workerUrl" value="https://bot691xmdtsjayperig01workersdev.rovjay02.workers.dev" />
+    <button id="loadBtn">ดึงคู่เต็งออโต้</button>
+    <div id="list"></div>
+  </div>
+  <script>
+    const listEl = document.getElementById("list");
+    document.getElementById("loadBtn").onclick = async () => {
+      const base = document.getElementById("workerUrl").value.trim().replace(/\/+$/, "");
+      listEl.innerHTML = "<div class='card'>กำลังดึงข้อมูล...</div>";
+      try {
+        const res = await fetch(`${base}/run`);
+        const data = await res.json();
+        const picks = data.picks || [];
+        if (!picks.length) {
+          listEl.innerHTML = "<div class='card'>ยังไม่พบคู่ที่ผ่านเกณฑ์</div>";
+          return;
+        }
+        listEl.innerHTML = picks.map((p, i) => `
+          <div class="card">
+            <h3>${p.match || "-"}</h3>
+            <p><b>ไปทางไหน:</b> ${p.pick_winner || "-"} | <b>แฮนดิแคป:</b> ${p.handicap || "-"} | <b>สกอร์รวม:</b> ${p.total || "-"}</p>
+            <div class="shot">
+              <b>ช็อต 1 (0–8 วิ)</b>
+              <p><b>จอ:</b> ${p.shot_1_8s?.overlay || ""}</p>
+              <p><b>บท:</b> ${p.shot_1_8s?.vo || ""}</p>
+              <div class="row">
+                <button onclick="cp(${i},1,'vo')">ก๊อปบท 1</button>
+                <button onclick="cp(${i},1,'overlay')">ก๊อปจอ 1</button>
+                <button onclick="cp(${i},1,'visual_9x16')">ก๊อปภาพ 1</button>
+              </div>
+            </div>
+            <div class="shot">
+              <b>ช็อต 2 (8–16 วิ)</b>
+              <p><b>จอ:</b> ${p.shot_2_8s?.overlay || ""}</p>
+              <p><b>บท:</b> ${p.shot_2_8s?.vo || ""}</p>
+              <div class="row">
+                <button onclick="cp(${i},2,'vo')">ก๊อปบท 2</button>
+                <button onclick="cp(${i},2,'overlay')">ก๊อปจอ 2</button>
+                <button onclick="cp(${i},2,'visual_9x16')">ก๊อปภาพ 2</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+        window.__PICKS__ = picks;
+      } catch (e) {
+        listEl.innerHTML = `<div class="card">ดึงไม่สำเร็จ: ${e.message}</div>`;
+      }
+    };
+    window.cp = (i, shot, field) => {
+      const val = window.__PICKS__?.[i]?.[`shot_${shot}_8s`]?.[field] || "";
+      navigator.clipboard.writeText(val);
+    };
+  </script>
+</body>
+</html>
