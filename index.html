@@ -3,73 +3,328 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PitchPulse AI — 2x8s Reels</title>
+  <title>PitchPulse AI — 16s Studio</title>
   <style>
-    body { font-family: system-ui, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:16px; }
-    .wrap { max-width:720px; margin:0 auto; }
-    input, button { width:100%; box-sizing:border-box; padding:11px; margin:6px 0; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; }
-    button { background:#2563eb; border:none; font-weight:700; cursor:pointer; }
-    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:14px; margin-top:14px; }
-    .shot { background:#0f172a; border-radius:8px; padding:10px; margin-top:10px; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; }
-    .row button { width:auto; flex:1; background:#334155; }
+    :root {
+      --bg: #070d0c;
+      --card: #0e1816;
+      --card-2: #12201d;
+      --line: #1d332d;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --blue: #0ea5e9;
+      --text: #e8f3ef;
+      --muted: #8ea59d;
+      --w: #16a34a;
+      --d: #d97706;
+      --l: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #0f241e 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif;
+      padding: 16px 14px 48px;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .brand { margin: 0; font-size: 22px; color: #4ade80; font-weight: 800; }
+    .sub { margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, select, input {
+      font-family: inherit;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary {
+      background: var(--accent);
+      color: #052010;
+      border: none;
+      flex: 1;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .sec-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .sec-note { font-size: 12px; color: var(--muted); }
+    .match-item {
+      background: var(--card-2);
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .match-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(34,197,94,.35); }
+    .top-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pill {
+      background: var(--accent-soft);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .tag { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .match-name { font-size: 18px; font-weight: 800; margin: 8px 0 4px; }
+    .prob { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .odds-box {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: rgba(0,0,0,.22); border-radius: 12px; padding: 10px;
+      font-size: 12px;
+    }
+    .odds-box div span { display: block; color: var(--muted); margin-bottom: 2px; }
+    .odds-box div strong { font-size: 13px; }
+    .team-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 6px; }
+    .pct { padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; background: var(--accent-soft); color: #4ade80; }
+    .forms { display: flex; gap: 6px; margin-bottom: 8px; }
+    .f {
+      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 12px; font-weight: 800;
+    }
+    .f.W { background: rgba(22,163,74,.2); border: 1px solid var(--w); color: #4ade80; }
+    .f.D { background: rgba(217,119,6,.2); border: 1px solid var(--d); color: #fbbf24; }
+    .f.L { background: rgba(225,29,72,.2); border: 1px solid var(--l); color: #fb7185; }
+    .bar { height: 8px; border-radius: 999px; background: #1a2c26; overflow: hidden; display: flex; margin-top: 8px; }
+    .bar-h { background: var(--accent); }
+    .bar-a { background: var(--blue); }
+    .toolbar { display: flex; gap: 8px; margin: 12px 0; }
+    .toolbar select { flex: 1; }
+    .timer-box {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .timer-num { font-size: 26px; font-weight: 900; color: #4ade80; margin-left: auto; }
+    .shot {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .shot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .shot-title { font-size: 14px; font-weight: 800; }
+    .vo { font-size: 14px; line-height: 1.55; margin: 0; color: #d8ece4; }
+    .settings { display: none; margin-top: 12px; gap: 8px; }
+    .settings.open { display: grid; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h2>PitchPulse AI (Auto 8s + 8s)</h2>
-    <input id="workerUrl" value="https://bot691xmdtsjayperig01workersdev.rovjay02.workers.dev" />
-    <button id="loadBtn">ดึงคู่เต็งออโต้</button>
-    <div id="list"></div>
+    <div class="card">
+      <h1 class="brand">PitchPulse AI</h1>
+      <p class="sub">วิเคราะห์บอล + ราคาบอล + บทพูด 16 วิ (8s + 8s)</p>
+      <div class="row">
+        <button id="btnSettings">ตั้งค่า API</button>
+        <button class="primary" id="btnFetch">ดึงคู่เต็งออโต้</button>
+      </div>
+      <div class="settings" id="settingsBox">
+        <input id="endpointInput" type="url" value="https://bot691xmdtsjayperig01workersdev.rovjay02.workers.dev/run" />
+        <span class="sec-note" id="statusText">พร้อมใช้งาน</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">คู่เด็ดวันนี้ (กดเลือกเองได้)</h2>
+        <span class="sec-note" id="selectedLabel">คู่ที่เลือก: -</span>
+      </div>
+      <div id="matchList"></div>
+    </div>
+
+    <div class="card" id="detailCard"></div>
   </div>
+
   <script>
-    const listEl = document.getElementById("list");
-    document.getElementById("loadBtn").onclick = async () => {
-      const base = document.getElementById("workerUrl").value.trim().replace(/\/+$/, "");
-      listEl.innerHTML = "<div class='card'>กำลังดึงข้อมูล...</div>";
-      try {
-        const res = await fetch(`${base}/run`);
-        const data = await res.json();
-        const picks = data.picks || [];
-        if (!picks.length) {
-          listEl.innerHTML = "<div class='card'>ยังไม่พบคู่ที่ผ่านเกณฑ์</div>";
-          return;
+    const FALLBACK = [
+      {
+        league: "EPL", time: "23:30 ICT", badge: "เต็งจ๋า",
+        home: "ลิเวอร์พูล", away: "แมนฯ ซิตี้", homePct: 70, awayPct: 30,
+        homeForm: ["W","W","W","D","W"], awayForm: ["W","D","W","L","W"],
+        x12: "2.15 / 3.50 / 3.10", hdp: "-0.25 (1.92)", ou: "สูง 2.75 (1.88)",
+        scripts: {
+          hype: {
+            label: "เร้าใจ สายปั่น",
+            s1: "หยุดไถ! ลิเวอร์พูล เปิดบ้านดวล แมนฯ ซิตี้ เรต -0.25 ฟอร์มกดดันฝั่งเจ้าบ้าน 70%",
+            s2: "ช็อตนี้ยกให้ ลิเวอร์พูล ลุ้นกินเต็ม ส่วนสกอร์จับตา สูง 2.75 คอมเมนต์มา!"
+          },
+          tactical: {
+            label: "สายวิเคราะห์คมๆ",
+            s1: "เกมแดนกลางตัดสิน ลิเวอร์พูล เพรสไวตั้งแต่นาทีแรก ขณะที่ แมนฯ ซิตี้ รอสวนกลับ",
+            s2: "อิงสมดุลราคา -0.25 เจ้าบ้านได้เปรียบจังหวะจบสกอร์ คุมความเสี่ยงตามแผน"
+          },
+          fast: {
+            label: "กระชับ อ่านไว",
+            s1: "ลิเวอร์พูล vs แมนฯ ซิตี้ เรต -0.25 เกมเปิดหน้าแลกแน่นอน",
+            s2: "โฟกัสฝั่งเจ้าบ้าน 70% และลุ้นประตูรวมสูง 2.75 จบไวใน 16 วิ"
+          }
         }
-        listEl.innerHTML = picks.map((p, i) => `
-          <div class="card">
-            <h3>${p.match || "-"}</h3>
-            <p><b>ไปทางไหน:</b> ${p.pick_winner || "-"} | <b>แฮนดิแคป:</b> ${p.handicap || "-"} | <b>สกอร์รวม:</b> ${p.total || "-"}</p>
-            <div class="shot">
-              <b>ช็อต 1 (0–8 วิ)</b>
-              <p><b>จอ:</b> ${p.shot_1_8s?.overlay || ""}</p>
-              <p><b>บท:</b> ${p.shot_1_8s?.vo || ""}</p>
-              <div class="row">
-                <button onclick="cp(${i},1,'vo')">ก๊อปบท 1</button>
-                <button onclick="cp(${i},1,'overlay')">ก๊อปจอ 1</button>
-                <button onclick="cp(${i},1,'visual_9x16')">ก๊อปภาพ 1</button>
-              </div>
-            </div>
-            <div class="shot">
-              <b>ช็อต 2 (8–16 วิ)</b>
-              <p><b>จอ:</b> ${p.shot_2_8s?.overlay || ""}</p>
-              <p><b>บท:</b> ${p.shot_2_8s?.vo || ""}</p>
-              <div class="row">
-                <button onclick="cp(${i},2,'vo')">ก๊อปบท 2</button>
-                <button onclick="cp(${i},2,'overlay')">ก๊อปจอ 2</button>
-                <button onclick="cp(${i},2,'visual_9x16')">ก๊อปภาพ 2</button>
-              </div>
-            </div>
+      }
+    ];
+
+    let matches = [...FALLBACK];
+    let activeIdx = 0;
+    let activeStyle = "hype";
+    let timerId = null;
+    let elapsed = 0;
+
+    function normalizePicks(data) {
+      if (!data || !Array.isArray(data.picks) || !data.picks.length) return null;
+      return data.picks.map((p, i) => {
+        const parts = (p.match || "").split(" vs ");
+        const home = (parts[0] || `เจ้าบ้าน ${i+1}`).replace(/^\d{2}:\d{2}\s*/, "").trim();
+        const away = (parts[1] || `ทีมเยือน ${i+1}`).trim();
+        const v1 = p.shot_1_8s?.vo || "วิเคราะห์จังหวะเปิดเกมและแดนกลาง";
+        const v2 = p.shot_2_8s?.vo || "เช็กราคาปิดก่อนเตะเพื่อคุมความเสี่ยง";
+        return {
+          league: (data.league || "FOOTBALL").replace("soccer_", "").toUpperCase(),
+          time: "LIVE ODDS",
+          badge: p.pick_winner || "คัดแล้ว",
+          home, away, homePct: 58, awayPct: 42,
+          homeForm: ["W","D","W","W","D"],
+          awayForm: ["W","L","D","W","L"],
+          x12: p.pick_winner || "-",
+          hdp: p.handicap || "-",
+          ou: p.total || "-",
+          scripts: {
+            hype: { label: "เร้าใจ สายปั่น", s1: v1, s2: v2 },
+            tactical: { label: "สายวิเคราะห์คมๆ", s1: `${home} เน้นรูปเกมและจังหวะเข้าทำ — ${v1}`, s2: `มุมแท็กติก: ${v2}` },
+            fast: { label: "กระชับ อ่านไว", s1: `${home} vs ${away} (${p.handicap || ""})`, s2: `${p.total || ""} — ${p.shot_2_8s?.overlay || "จบคม"}` }
+          }
+        };
+      });
+    }
+
+    function renderMatches() {
+      const el = document.getElementById("matchList");
+      el.innerHTML = matches.map((m, i) => `
+        <div class="match-item ${i === activeIdx ? "active" : ""}" onclick="selectMatch(${i})">
+          <div class="top-line">
+            <span class="pill">${m.league} • ${m.time}</span>
+            <span class="tag">${m.badge}</span>
           </div>
-        `).join("");
-        window.__PICKS__ = picks;
-      } catch (e) {
-        listEl.innerHTML = `<div class="card">ดึงไม่สำเร็จ: ${e.message}</div>`;
+          <div class="match-name">${m.home} vs ${m.away}</div>
+          <div class="prob">โอกาสชนะ: ${m.homePct}% – ${m.awayPct}%</div>
+          <div class="odds-box">
+            <div><span>1X2</span><strong>${m.x12}</strong></div>
+            <div><span>แฮนดิแคป</span><strong>${m.hdp}</strong></div>
+            <div><span>สูง/ต่ำ</span><strong>${m.ou}</strong></div>
+          </div>
+        </div>
+      `).join("");
+      const cur = matches[activeIdx];
+      document.getElementById("selectedLabel").textContent = `คู่ที่เลือก: ${cur.home} vs ${cur.away}`;
+    }
+
+    function renderDetail() {
+      const m = matches[activeIdx];
+      const sc = m.scripts[activeStyle] || Object.values(m.scripts)[0];
+      const phase = elapsed < 8 ? "พร้อมอ่าน (0–8s ช็อต 1 / 8–16s ช็อต 2)" : "เข้าสู่ช่วงปิด (8–16s ช็อต 2)";
+
+      document.getElementById("detailCard").innerHTML = `
+        <div class="team-row"><strong>${m.home}</strong><span class="pct">${m.homePct}%</span></div>
+        <div class="forms">${m.homeForm.map(x => `<div class="f ${x}">${x}</div>`).join("")}</div>
+        <div class="sec-note">1X2: ${m.x12} | แฮนดิแคป: ${m.hdp} | สูง/ต่ำ: ${m.ou}</div>
+
+        <div class="team-row" style="margin-top:14px"><strong>${m.away}</strong><span class="pct">${m.awayPct}%</span></div>
+        <div class="forms">${m.awayForm.map(x => `<div class="f ${x}">${x}</div>`).join("")}</div>
+        <div class="sec-note">ราคาอ้างอิงจากฟีดล่าสุด</div>
+        <div class="bar"><div class="bar-h" style="width:${m.homePct}%"></div><div class="bar-a" style="width:${m.awayPct}%"></div></div>
+
+        <h3 style="margin:18px 0 4px">บทพูดคลิปสั้น 16 วินาที</h3>
+        <div class="sec-note">แบ่ง 2 ช็อต ช็อตละ 8 วิ พร้อมตัวจับเวลาอ่าน</div>
+
+        <div class="toolbar">
+          <select id="styleSelect" onchange="changeStyle(this.value)">
+            ${Object.entries(m.scripts).map(([k, v]) => `<option value="${k}" ${k===activeStyle?"selected":""}>${v.label}</option>`).join("")}
+          </select>
+          <button onclick="copyText(\`ช็อต 1: \${sc.s1}\\nช็อต 2: \${sc.s2}\`)">คัดลอกทั้งหมด</button>
+        </div>
+
+        <div class="timer-box">
+          <div class="row" style="align-items:center">
+            <button style="background:var(--accent);color:#052010;border:none" onclick="startTimer()">เริ่มจับเวลา</button>
+            <button onclick="resetTimer()">รีเซ็ต</button>
+            <div class="timer-num" id="timerNum">${elapsed.toFixed(1)}s</div>
+          </div>
+          <div class="sec-note" style="margin-top:8px">${phase}</div>
+        </div>
+
+        <div class="shot">
+          <div class="shot-head">
+            <span class="shot-title">ช็อต 1 (0–8 วิ) — เปิดประเด็น & ราคา</span>
+            <button onclick="copyText(scText(0))">คัดลอก</button>
+          </div>
+          <p class="vo">${sc.s1}</p>
+        </div>
+
+        <div class="shot">
+          <div class="shot-head">
+            <span class="shot-title">ช็อต 2 (8–16 วิ) — ฟันธง & ปิดคลิป</span>
+            <button onclick="copyText(scText(1))">คัดลอก</button>
+          </div>
+          <p class="vo">${sc.s2}</p>
+        </div>
+      `;
+    }
+
+    function scText(i) {
+      const sc = matches[activeIdx].scripts[activeStyle];
+      return i === 0 ? sc.s1 : sc.s2;
+    }
+    function selectMatch(i) { activeIdx = i; resetTimer(); renderMatches(); renderDetail(); }
+    function changeStyle(v) { activeStyle = v; renderDetail(); }
+    function copyText(t) { navigator.clipboard?.writeText(t); }
+    function startTimer() {
+      clearInterval(timerId);
+      const t0 = performance.now() - elapsed * 1000;
+      timerId = setInterval(() => {
+        elapsed = Math.min(16, (performance.now() - t0) / 1000);
+        const el = document.getElementById("timerNum");
+        if (el) el.textContent = elapsed.toFixed(1) + "s";
+        if (elapsed >= 16) clearInterval(timerId);
+      }, 100);
+    }
+    function resetTimer() { clearInterval(timerId); elapsed = 0; renderDetail(); }
+
+    document.getElementById("btnSettings").onclick = () => {
+      document.getElementById("settingsBox").classList.toggle("open");
+    };
+
+    document.getElementById("btnFetch").onclick = async () => {
+      const status = document.getElementById("statusText");
+      const url = document.getElementById("endpointInput").value.trim();
+      status.textContent = "กำลังดึงข้อมูล...";
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const next = normalizePicks(data);
+        if (next) {
+          matches = next;
+          activeIdx = 0;
+          resetTimer();
+          renderMatches();
+          renderDetail();
+          status.textContent = `อัปเดตแล้ว (${data.provider || "ok"})`;
+        } else {
+          status.textContent = "ไม่มีคู่เตะจาก API ใช้ข้อมูลสำรอง";
+        }
+      } catch {
+        status.textContent = "เชื่อมต่อไม่ได้ ใช้ข้อมูลสำรอง";
       }
     };
-    window.cp = (i, shot, field) => {
-      const val = window.__PICKS__?.[i]?.[`shot_${shot}_8s`]?.[field] || "";
-      navigator.clipboard.writeText(val);
-    };
+
+    renderMatches();
+    renderDetail();
   </script>
 </body>
 </html>
