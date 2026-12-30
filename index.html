@@ -111,11 +111,13 @@
       background: var(--card-2); border: 1px solid var(--line); border-radius: 14px;
       padding: 12px; margin-bottom: 10px;
     }
-    .shot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .shot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
     .shot-title { font-size: 14px; font-weight: 800; }
-    .vo { font-size: 14px; line-height: 1.55; margin: 0; color: #d8ece4; }
+    .vo { font-size: 14px; line-height: 1.55; margin: 0 0 8px; color: #d8ece4; }
+    .meta-line { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .settings { display: none; margin-top: 12px; gap: 8px; }
     .settings.open { display: grid; }
+    .toast { font-size: 12px; color: #4ade80; min-height: 18px; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -131,6 +133,7 @@
         <input id="endpointInput" type="url" value="https://bot691xmdtsjayperig01workersdev.rovjay02.workers.dev/run" />
         <span class="sec-note" id="statusText">พร้อมใช้งาน</span>
       </div>
+      <div class="toast" id="toast"></div>
     </div>
 
     <div class="card">
@@ -148,58 +151,101 @@
     const FALLBACK = [
       {
         league: "EPL", time: "23:30 ICT", badge: "เต็งจ๋า",
-        home: "ลิเวอร์พูล", away: "แมนฯ ซิตี้", homePct: 70, awayPct: 30,
+        home: "ลิเวอร์พูล", away: "แมนฯ ซิตี้", homePct: 60, awayPct: 40,
         homeForm: ["W","W","W","D","W"], awayForm: ["W","D","W","L","W"],
-        x12: "2.15 / 3.50 / 3.10", hdp: "-0.25 (1.92)", ou: "สูง 2.75 (1.88)",
-        scripts: {
-          hype: {
-            label: "เร้าใจ สายปั่น",
-            s1: "หยุดไถ! ลิเวอร์พูล เปิดบ้านดวล แมนฯ ซิตี้ เรต -0.25 ฟอร์มกดดันฝั่งเจ้าบ้าน 70%",
-            s2: "ช็อตนี้ยกให้ ลิเวอร์พูล ลุ้นกินเต็ม ส่วนสกอร์จับตา สูง 2.75 คอมเมนต์มา!"
-          },
-          tactical: {
-            label: "สายวิเคราะห์คมๆ",
-            s1: "เกมแดนกลางตัดสิน ลิเวอร์พูล เพรสไวตั้งแต่นาทีแรก ขณะที่ แมนฯ ซิตี้ รอสวนกลับ",
-            s2: "อิงสมดุลราคา -0.25 เจ้าบ้านได้เปรียบจังหวะจบสกอร์ คุมความเสี่ยงตามแผน"
-          },
-          fast: {
-            label: "กระชับ อ่านไว",
-            s1: "ลิเวอร์พูล vs แมนฯ ซิตี้ เรต -0.25 เกมเปิดหน้าแลกแน่นอน",
-            s2: "โฟกัสฝั่งเจ้าบ้าน 70% และลุ้นประตูรวมสูง 2.75 จบไวใน 16 วิ"
+        x12: "เจ้าบ้านชนะ", hdp: "ต่อ ลิเวอร์พูล -0.25", ou: "สูง (Over)",
+        scripts: [
+          {
+            id: 1,
+            style: "เร้าใจ สายปั่น",
+            shot_1_8s: {
+              vo: "หยุดไถ! ลิเวอร์พูล เปิดบ้านดวล แมนฯ ซิตี้ เรต -0.25 เกมนี้ใครจะคุมจังหวะอยู่หมัด",
+              overlay: "หยุดไถก่อนเตะ",
+              visual_9x16: "silent 9:16 vertical football stadium shot, no text, no logos"
+            },
+            shot_2_8s: {
+              vo: "ช็อตนี้โฟกัสเจ้าบ้านลุ้นเบียด ส่วนสกอร์จับตาสูง คอมเมนต์มาเลยว่าฝั่งไหนจะรอด",
+              overlay: "คอมเมนต์ฝั่งคุณ",
+              visual_9x16: "silent 9:16 vertical pitch tactical angle, no text, no logos"
+            }
           }
-        }
+        ]
       }
     ];
 
     let matches = [...FALLBACK];
     let activeIdx = 0;
-    let activeStyle = "hype";
+    let activeScriptIdx = 0;
     let timerId = null;
     let elapsed = 0;
+
+    function notify(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => { el.textContent = ""; }, 1800);
+    }
+
+    function normalizeScripts(rawScripts, p, home, away) {
+      if (Array.isArray(rawScripts) && rawScripts.length) {
+        return rawScripts.map((s, idx) => ({
+          id: s?.id ?? idx + 1,
+          style: s?.style || `บทที่ ${idx + 1}`,
+          shot_1_8s: {
+            vo: s?.shot_1_8s?.vo || `${home} เปิดเกมเจอ ${away} จับตาจังหวะแรก`,
+            overlay: s?.shot_1_8s?.overlay || "เปิดเกม",
+            visual_9x16: s?.shot_1_8s?.visual_9x16 || "silent 9:16 vertical football stadium shot, no text, no logos"
+          },
+          shot_2_8s: {
+            vo: s?.shot_2_8s?.vo || `เช็กทิศทาง ${p?.handicap || "ราคาปิด"} ก่อนปิดคลิป`,
+            overlay: s?.shot_2_8s?.overlay || "ปิดคลิป",
+            visual_9x16: s?.shot_2_8s?.visual_9x16 || "silent 9:16 vertical pitch tactical angle, no text, no logos"
+          }
+        }));
+      }
+      const v1 = p?.shot_1_8s?.vo || `${home} เจอ ${away} จับตาจังหวะเปิดเกม`;
+      const v2 = p?.shot_2_8s?.vo || `เช็กทิศทาง ${p?.handicap || "ราคาปิด"} ก่อนเตะ`;
+      return [
+        {
+          id: 1,
+          style: "บทหลัก 16 วิ",
+          shot_1_8s: {
+            vo: v1,
+            overlay: p?.shot_1_8s?.overlay || "เปิดประเด็น",
+            visual_9x16: p?.shot_1_8s?.visual_9x16 || "silent 9:16 vertical football stadium shot, no text, no logos"
+          },
+          shot_2_8s: {
+            vo: v2,
+            overlay: p?.shot_2_8s?.overlay || "ฟันธง",
+            visual_9x16: p?.shot_2_8s?.visual_9x16 || "silent 9:16 vertical pitch tactical angle, no text, no logos"
+          }
+        }
+      ];
+    }
 
     function normalizePicks(data) {
       if (!data || !Array.isArray(data.picks) || !data.picks.length) return null;
       return data.picks.map((p, i) => {
-        const parts = (p.match || "").split(" vs ");
-        const home = (parts[0] || `เจ้าบ้าน ${i+1}`).replace(/^\d{2}:\d{2}\s*/, "").trim();
-        const away = (parts[1] || `ทีมเยือน ${i+1}`).trim();
-        const v1 = p.shot_1_8s?.vo || "วิเคราะห์จังหวะเปิดเกมและแดนกลาง";
-        const v2 = p.shot_2_8s?.vo || "เช็กราคาปิดก่อนเตะเพื่อคุมความเสี่ยง";
+        const parts = String(p.match || "").split(" vs ");
+        const home = (parts[0] || `เจ้าบ้าน ${i + 1}`).replace(/^\d{2}:\d{2}\s*/, "").trim();
+        const away = (parts[1] || `ทีมเยือน ${i + 1}`).trim();
+        const hPct = Number.isFinite(Number(p.home_pct)) ? Number(p.home_pct) : 50;
+        const aPct = Number.isFinite(Number(p.away_pct)) ? Number(p.away_pct) : Math.max(0, 100 - hPct);
         return {
-          league: (data.league || "FOOTBALL").replace("soccer_", "").toUpperCase(),
-          time: "LIVE ODDS",
+          league: String(data.league || "FOOTBALL").replace("soccer_", "").toUpperCase(),
+          time: p.time_bkk || "LIVE ODDS",
           badge: p.pick_winner || "คัดแล้ว",
-          home, away, homePct: 58, awayPct: 42,
+          home,
+          away,
+          homePct: hPct,
+          awayPct: aPct,
           homeForm: ["W","D","W","W","D"],
           awayForm: ["W","L","D","W","L"],
           x12: p.pick_winner || "-",
           hdp: p.handicap || "-",
           ou: p.total || "-",
-          scripts: {
-            hype: { label: "เร้าใจ สายปั่น", s1: v1, s2: v2 },
-            tactical: { label: "สายวิเคราะห์คมๆ", s1: `${home} เน้นรูปเกมและจังหวะเข้าทำ — ${v1}`, s2: `มุมแท็กติก: ${v2}` },
-            fast: { label: "กระชับ อ่านไว", s1: `${home} vs ${away} (${p.handicap || ""})`, s2: `${p.total || ""} — ${p.shot_2_8s?.overlay || "จบคม"}` }
-          }
+          scripts: normalizeScripts(p.scripts, p, home, away)
         };
       });
     }
@@ -227,7 +273,7 @@
 
     function renderDetail() {
       const m = matches[activeIdx];
-      const sc = m.scripts[activeStyle] || Object.values(m.scripts)[0];
+      const sc = m.scripts[activeScriptIdx] || m.scripts[0];
       const phase = elapsed < 8 ? "พร้อมอ่าน (0–8s ช็อต 1 / 8–16s ช็อต 2)" : "เข้าสู่ช่วงปิด (8–16s ช็อต 2)";
 
       document.getElementById("detailCard").innerHTML = `
@@ -244,10 +290,10 @@
         <div class="sec-note">แบ่ง 2 ช็อต ช็อตละ 8 วิ พร้อมตัวจับเวลาอ่าน</div>
 
         <div class="toolbar">
-          <select id="styleSelect" onchange="changeStyle(this.value)">
-            ${Object.entries(m.scripts).map(([k, v]) => `<option value="${k}" ${k===activeStyle?"selected":""}>${v.label}</option>`).join("")}
+          <select id="styleSelect" onchange="changeStyle(Number(this.value))">
+            ${m.scripts.map((s, idx) => `<option value="${idx}" ${idx === activeScriptIdx ? "selected" : ""}>${s.style}</option>`).join("")}
           </select>
-          <button onclick="copyText(\`ช็อต 1: \${sc.s1}\\nช็อต 2: \${sc.s2}\`)">คัดลอกทั้งหมด</button>
+          <button onclick="copyAll()">คัดลอกทั้งหมด</button>
         </div>
 
         <div class="timer-box">
@@ -262,28 +308,55 @@
         <div class="shot">
           <div class="shot-head">
             <span class="shot-title">ช็อต 1 (0–8 วิ) — เปิดประเด็น & ราคา</span>
-            <button onclick="copyText(scText(0))">คัดลอก</button>
+            <button onclick="copyText(sc.shot_1_8s.vo)">คัดลอก VO</button>
           </div>
-          <p class="vo">${sc.s1}</p>
+          <p class="vo">${sc.shot_1_8s.vo}</p>
+          <div class="meta-line">
+            <span>Overlay: ${sc.shot_1_8s.overlay}</span>
+            <button onclick="copyText(sc.shot_1_8s.visual_9x16)">คัดลอก Prompt 9:16</button>
+          </div>
         </div>
 
         <div class="shot">
           <div class="shot-head">
             <span class="shot-title">ช็อต 2 (8–16 วิ) — ฟันธง & ปิดคลิป</span>
-            <button onclick="copyText(scText(1))">คัดลอก</button>
+            <button onclick="copyText(sc.shot_2_8s.vo)">คัดลอก VO</button>
           </div>
-          <p class="vo">${sc.s2}</p>
+          <p class="vo">${sc.shot_2_8s.vo}</p>
+          <div class="meta-line">
+            <span>Overlay: ${sc.shot_2_8s.overlay}</span>
+            <button onclick="copyText(sc.shot_2_8s.visual_9x16)">คัดลอก Prompt 9:16</button>
+          </div>
         </div>
       `;
     }
 
-    function scText(i) {
-      const sc = matches[activeIdx].scripts[activeStyle];
-      return i === 0 ? sc.s1 : sc.s2;
+    function copyAll() {
+      const m = matches[activeIdx];
+      const sc = m.scripts[activeScriptIdx] || m.scripts[0];
+      const text = [
+        `[${m.match || m.home + " vs " + m.away}] (${sc.style})`,
+        `ช็อต 1 (0-8s): ${sc.shot_1_8s.vo} | Overlay: ${sc.shot_1_8s.overlay}`,
+        `ช็อต 2 (8-16s): ${sc.shot_2_8s.vo} | Overlay: ${sc.shot_2_8s.overlay}`
+      ].join("\n");
+      copyText(text);
     }
-    function selectMatch(i) { activeIdx = i; resetTimer(); renderMatches(); renderDetail(); }
-    function changeStyle(v) { activeStyle = v; renderDetail(); }
-    function copyText(t) { navigator.clipboard?.writeText(t); }
+
+    function selectMatch(i) {
+      activeIdx = i;
+      activeScriptIdx = 0;
+      resetTimer();
+      renderMatches();
+      renderDetail();
+    }
+    function changeStyle(idx) {
+      activeScriptIdx = idx;
+      renderDetail();
+    }
+    function copyText(t) {
+      navigator.clipboard?.writeText(t);
+      notify("คัดลอกแล้ว");
+    }
     function startTimer() {
       clearInterval(timerId);
       const t0 = performance.now() - elapsed * 1000;
@@ -294,7 +367,11 @@
         if (elapsed >= 16) clearInterval(timerId);
       }, 100);
     }
-    function resetTimer() { clearInterval(timerId); elapsed = 0; renderDetail(); }
+    function resetTimer() {
+      clearInterval(timerId);
+      elapsed = 0;
+      renderDetail();
+    }
 
     document.getElementById("btnSettings").onclick = () => {
       document.getElementById("settingsBox").classList.toggle("open");
@@ -311,6 +388,7 @@
         if (next) {
           matches = next;
           activeIdx = 0;
+          activeScriptIdx = 0;
           resetTimer();
           renderMatches();
           renderDetail();
