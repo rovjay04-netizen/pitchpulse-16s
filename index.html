@@ -100,6 +100,29 @@
     .bar { height: 8px; border-radius: 999px; background: #1a2c26; overflow: hidden; display: flex; margin-top: 8px; }
     .bar-h { background: var(--accent); }
     .bar-a { background: var(--blue); }
+    .summary-box {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 14px;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .sum-item {
+      background: rgba(0,0,0,.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .sum-item span { display: block; font-size: 11px; color: var(--muted); }
+    .sum-item strong { font-size: 13px; color: #e8f3ef; }
     .toolbar { display: flex; gap: 8px; margin: 12px 0; }
     .toolbar select { flex: 1; }
     .timer-box {
@@ -150,22 +173,23 @@
   <script>
     const FALLBACK = [
       {
-        league: "EPL", time: "23:30 ICT", badge: "เต็งจ๋า",
-        home: "ลิเวอร์พูล", away: "แมนฯ ซิตี้", homePct: 60, awayPct: 40,
-        homeForm: ["W","W","W","D","W"], awayForm: ["W","D","W","L","W"],
-        x12: "เจ้าบ้านชนะ", hdp: "ต่อ ลิเวอร์พูล -0.25", ou: "สูง (Over)",
+        league: "EPL", time: "23:30 ICT", badge: "แมนฯ ซิตี้ ชนะ",
+        home: "เอฟเวอร์ตัน", away: "แมนฯ ซิตี้", homePct: 38, awayPct: 62,
+        homeForm: ["D","L","D","L","W"], awayForm: ["W","W","D","W","W"],
+        x12: "เยือนชนะ", hdp: "ต่อ แมนฯ ซิตี้ -0.75", ou: "ต่ำ (Under)",
+        scorePred: "0-1", scoreAlt: "1-2", confidence: "7/10", trend: "ต่ำ 2.5 มีลุ้น",
         scripts: [
           {
             id: 1,
-            style: "เร้าใจ สายปั่น",
+            style: "วิเคราะห์ฟันธง (Flow 16s)",
             shot_1_8s: {
-              vo: "หยุดไถ! ลิเวอร์พูล เปิดบ้านดวล แมนฯ ซิตี้ เรต -0.25 เกมนี้ใครจะคุมจังหวะอยู่หมัด",
-              overlay: "หยุดไถก่อนเตะ",
+              vo: "คู่นี้มองว่าแมนฯ ซิตี้ยังเหนือกว่าครับ! แม้เอฟเวอร์ตันจะได้เล่นในบ้าน แต่เรือใบสีฟ้ามีทีเด็ดเกมรุกมากกว่า",
+              overlay: "เรือใบเหนือกว่า",
               visual_9x16: "silent 9:16 vertical football stadium shot, no text, no logos"
             },
             shot_2_8s: {
-              vo: "ช็อตนี้โฟกัสเจ้าบ้านลุ้นเบียด ส่วนสกอร์จับตาสูง คอมเมนต์มาเลยว่าฝั่งไหนจะรอด",
-              overlay: "คอมเมนต์ฝั่งคุณ",
+              vo: "ฟันธงไปที่แมนฯ ซิตี้ บุกคว้าชัยครับ! สกอร์ที่คาด เอฟเวอร์ตันแพ้แมนฯ ซิตี้ ศูนย์ต่อหนึ่งครับ!",
+              overlay: "ฟันธง 0-1",
               visual_9x16: "silent 9:16 vertical pitch tactical angle, no text, no logos"
             }
           }
@@ -187,41 +211,52 @@
       notify._t = setTimeout(() => { el.textContent = ""; }, 1800);
     }
 
+    function inferWinnerLabel(pickWinner, home, away) {
+      const s = String(pickWinner || "");
+      if (s.includes("เจ้าบ้าน")) return `${home} ชนะ`;
+      if (s.includes("เยือน")) return `${away} ชนะ`;
+      if (s.includes("เสมอ")) return "เสมอ";
+      return s || "คัดแล้ว";
+    }
+
+    function inferScorePred(pickWinner, home, away) {
+      const s = String(pickWinner || "");
+      if (s.includes("เยือน")) return `${home} 0-1 ${away}`;
+      if (s.includes("เจ้าบ้าน")) return `${home} 2-1 ${away}`;
+      return `${home} 1-1 ${away}`;
+    }
+
     function normalizeScripts(rawScripts, p, home, away) {
       if (Array.isArray(rawScripts) && rawScripts.length) {
         return rawScripts.map((s, idx) => ({
           id: s?.id ?? idx + 1,
           style: s?.style || `บทที่ ${idx + 1}`,
           shot_1_8s: {
-            vo: s?.shot_1_8s?.vo || `${home} เปิดเกมเจอ ${away} จับตาจังหวะแรก`,
+            vo: s?.shot_1_8s?.vo || `คู่นี้มองว่า${away}ยังเหนือกว่าครับ! แม้${home}จะได้เล่นในบ้าน แต่ทีมเยือนมีทีเด็ดมากกว่า`,
             overlay: s?.shot_1_8s?.overlay || "เปิดเกม",
             visual_9x16: s?.shot_1_8s?.visual_9x16 || "silent 9:16 vertical football stadium shot, no text, no logos"
           },
           shot_2_8s: {
-            vo: s?.shot_2_8s?.vo || `เช็กทิศทาง ${p?.handicap || "ราคาปิด"} ก่อนปิดคลิป`,
-            overlay: s?.shot_2_8s?.overlay || "ปิดคลิป",
+            vo: s?.shot_2_8s?.vo || `ฟันธงไปที่${inferWinnerLabel(p?.pick_winner, home, away)}ครับ! สกอร์ที่คาด ${inferScorePred(p?.pick_winner, home, away)}`,
+            overlay: s?.shot_2_8s?.overlay || "ฟันธง",
             visual_9x16: s?.shot_2_8s?.visual_9x16 || "silent 9:16 vertical pitch tactical angle, no text, no logos"
           }
         }));
       }
-      const v1 = p?.shot_1_8s?.vo || `${home} เจอ ${away} จับตาจังหวะเปิดเกม`;
-      const v2 = p?.shot_2_8s?.vo || `เช็กทิศทาง ${p?.handicap || "ราคาปิด"} ก่อนเตะ`;
-      return [
-        {
-          id: 1,
-          style: "บทหลัก 16 วิ",
-          shot_1_8s: {
-            vo: v1,
-            overlay: p?.shot_1_8s?.overlay || "เปิดประเด็น",
-            visual_9x16: p?.shot_1_8s?.visual_9x16 || "silent 9:16 vertical football stadium shot, no text, no logos"
-          },
-          shot_2_8s: {
-            vo: v2,
-            overlay: p?.shot_2_8s?.overlay || "ฟันธง",
-            visual_9x16: p?.shot_2_8s?.visual_9x16 || "silent 9:16 vertical pitch tactical angle, no text, no logos"
-          }
+      return [{
+        id: 1,
+        style: "วิเคราะห์ฟันธง (Flow 16s)",
+        shot_1_8s: {
+          vo: `คู่นี้มองว่า${away}ยังเหนือกว่าครับ! แม้${home}จะได้เล่นในบ้าน แต่ทีมเยือนมีทีเด็ดเกมรุกมากกว่า`,
+          overlay: "เปิดประเด็น",
+          visual_9x16: "silent 9:16 vertical football stadium shot, no text, no logos"
+        },
+        shot_2_8s: {
+          vo: `ฟันธงไปที่${inferWinnerLabel(p?.pick_winner, home, away)}ครับ! สกอร์ที่คาด ${inferScorePred(p?.pick_winner, home, away)}`,
+          overlay: "ฟันธง",
+          visual_9x16: "silent 9:16 vertical pitch tactical angle, no text, no logos"
         }
-      ];
+      }];
     }
 
     function normalizePicks(data) {
@@ -232,10 +267,13 @@
         const away = (parts[1] || `ทีมเยือน ${i + 1}`).trim();
         const hPct = Number.isFinite(Number(p.home_pct)) ? Number(p.home_pct) : 50;
         const aPct = Number.isFinite(Number(p.away_pct)) ? Number(p.away_pct) : Math.max(0, 100 - hPct);
+        const winnerLabel = inferWinnerLabel(p.pick_winner, home, away);
+        const favTeam = hPct >= aPct ? home : away;
+        const confNum = Math.min(9, Math.max(5, Math.round(Math.max(hPct, aPct) / 10)));
         return {
           league: String(data.league || "FOOTBALL").replace("soccer_", "").toUpperCase(),
           time: p.time_bkk || "LIVE ODDS",
-          badge: p.pick_winner || "คัดแล้ว",
+          badge: winnerLabel,
           home,
           away,
           homePct: hPct,
@@ -245,6 +283,11 @@
           x12: p.pick_winner || "-",
           hdp: p.handicap || "-",
           ou: p.total || "-",
+          scorePred: p.score_pred || inferScorePred(p.pick_winner, home, away),
+          scoreAlt: p.score_alt || "1-2",
+          confidence: p.confidence || `${confNum}/10`,
+          trend: p.trend || (String(p.total || "").includes("ต่ำ") ? "ต่ำ 2.5 มีลุ้น" : "สูง 2.5 มีลุ้น"),
+          favTeam,
           scripts: normalizeScripts(p.scripts, p, home, away)
         };
       });
@@ -286,6 +329,19 @@
         <div class="sec-note">ราคาอ้างอิงจากฟีดล่าสุด</div>
         <div class="bar"><div class="bar-h" style="width:${m.homePct}%"></div><div class="bar-a" style="width:${m.awayPct}%"></div></div>
 
+        <div class="summary-box">
+          <div class="sec-head" style="margin-bottom:2px">
+            <strong>ฟันธง: ${m.badge}</strong>
+            <button onclick="copyFlow()">คัดลอกบท Flow (8s+8s)</button>
+          </div>
+          <div class="summary-grid">
+            <div class="sum-item"><span>สกอร์ที่คาด</span><strong>${m.scorePred}</strong></div>
+            <div class="sum-item"><span>สกอร์สำรอง</span><strong>${m.scoreAlt}</strong></div>
+            <div class="sum-item"><span>ความมั่นใจ</span><strong>${m.confidence}</strong></div>
+            <div class="sum-item"><span>แนวโน้มประตู</span><strong>${m.trend}</strong></div>
+          </div>
+        </div>
+
         <h3 style="margin:18px 0 4px">บทพูดคลิปสั้น 16 วินาที</h3>
         <div class="sec-note">แบ่ง 2 ช็อต ช็อตละ 8 วิ พร้อมตัวจับเวลาอ่าน</div>
 
@@ -307,10 +363,10 @@
 
         <div class="shot">
           <div class="shot-head">
-            <span class="shot-title">ช็อต 1 (0–8 วิ) — เปิดประเด็น & ราคา</span>
+            <span class="shot-title">ช็อตที่ 1 (0–8 วิ) — เปิดประเด็น & ราคา</span>
             <button onclick="copyText(sc.shot_1_8s.vo)">คัดลอก VO</button>
           </div>
-          <p class="vo">${sc.shot_1_8s.vo}</p>
+          <p class="vo">“${sc.shot_1_8s.vo}”</p>
           <div class="meta-line">
             <span>Overlay: ${sc.shot_1_8s.overlay}</span>
             <button onclick="copyText(sc.shot_1_8s.visual_9x16)">คัดลอก Prompt 9:16</button>
@@ -319,10 +375,10 @@
 
         <div class="shot">
           <div class="shot-head">
-            <span class="shot-title">ช็อต 2 (8–16 วิ) — ฟันธง & ปิดคลิป</span>
+            <span class="shot-title">ช็อตที่ 2 (8–16 วิ) — ฟันธง & ปิดคลิป</span>
             <button onclick="copyText(sc.shot_2_8s.vo)">คัดลอก VO</button>
           </div>
-          <p class="vo">${sc.shot_2_8s.vo}</p>
+          <p class="vo">“${sc.shot_2_8s.vo}”</p>
           <div class="meta-line">
             <span>Overlay: ${sc.shot_2_8s.overlay}</span>
             <button onclick="copyText(sc.shot_2_8s.visual_9x16)">คัดลอก Prompt 9:16</button>
@@ -331,11 +387,22 @@
       `;
     }
 
+    function copyFlow() {
+      const m = matches[activeIdx];
+      const sc = m.scripts[activeScriptIdx] || m.scripts[0];
+      const text = [
+        `บทพูดวิเคราะห์บอล ${m.home} vs ${m.away} สำหรับ Flow`,
+        `ช็อตที่ 1 (8 วินาที): “${sc.shot_1_8s.vo}”`,
+        `ช็อตที่ 2 (8 วินาที): “${sc.shot_2_8s.vo}”`
+      ].join("\n");
+      copyText(text);
+    }
+
     function copyAll() {
       const m = matches[activeIdx];
       const sc = m.scripts[activeScriptIdx] || m.scripts[0];
       const text = [
-        `[${m.match || m.home + " vs " + m.away}] (${sc.style})`,
+        `[${m.home} vs ${m.away}] ฟันธง: ${m.badge} | สกอร์: ${m.scorePred} | ${m.trend}`,
         `ช็อต 1 (0-8s): ${sc.shot_1_8s.vo} | Overlay: ${sc.shot_1_8s.overlay}`,
         `ช็อต 2 (8-16s): ${sc.shot_2_8s.vo} | Overlay: ${sc.shot_2_8s.overlay}`
       ].join("\n");
